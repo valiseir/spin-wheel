@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ARISAN LETING 49</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        gap: 20px;
+        background: #add8e6;
+        padding: 20px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .rain { position:absolute; width:3px; height:25px; background:white; opacity:.8; animation:fall linear infinite; }
+    @keyframes fall { 0%{transform:translateY(-120vh);} 100%{transform:translateY(120vh);} }
+
+    #historyLog { width:200px; background:white; border-radius:10px; padding:10px; height:500px; overflow-y:auto; box-shadow:0 0 5px rgba(0,0,0,0.2); z-index:10; }
+    #wheelContainer { text-align:center; flex:1; z-index:10; }
+
+    canvas { background:white; border-radius:50%; box-shadow:0 0 10px rgba(0,0,0,0.3); }
+
+    input, button { padding:10px; margin:5px; border-radius:8px; border:1px solid #ccc; }
+    button { cursor:pointer; }
+
+    hr { border:0; border-top:2px solid #555; margin:10px 0; }
+
+    /* Marker Triangle */
+    #marker {
+        width: 0;
+        height: 0;
+        border-left: 20px solid transparent;
+        border-right: 20px solid transparent;
+        border-bottom: 30px solid red;
+        margin: 10px auto;
+    }
+</style>
+</head>
+<body>
+
+<div id="historyLog">
+    <h3>History</h3>
+    <ul id="logList"></ul>
+</div>
+
+<div id="wheelContainer">
+    <h2>ARISAN LETING 49</h2>
+
+    <div id="marker"></div>
+    <canvas id="wheelCanvas" width="400" height="400"></canvas>
+
+    <hr>
+
+    <div id="controls">
+        <input type="text" id="inputText" placeholder="Masukkan nama" />
+        <button id="addBtn">Tambah</button>
+        <button id="randomizeBtn">Acak Nama</button>
+        <br>
+        <button id="spinBtn">Start Spinning</button>
+        <button id="resetBtn">Reset</button>
+    </div>
+</div>
+
+<script>
+// Default list
+let defaultNames = [
+    "Sony", "Satria", "Rafa", "Annas", "Arif", "Rendy", "Virnanda", "Arvian", "Yoga"
+];
+
+let entries = [...defaultNames];
+let isSpinning = false;
+let angle = 0;
+let spinVelocity = 0;
+let spinStartTime = 0;
+const slowDownStart = 6000; // mulai melambat
+
+const colorPalette = ["#d3d3d3", "#ffffff", "#add8e6", "#ffb6c1"]; 
+
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+const logList = document.getElementById("logList");
+
+function drawWheel() {
+    const total = entries.length;
+    ctx.clearRect(0, 0, 400, 400);
+    if (total === 0) return;
+
+    const arc = (2 * Math.PI) / total;
+
+    for (let i = 0; i < total; i++) {
+        ctx.beginPath();
+        ctx.fillStyle = colorPalette[i % colorPalette.length];
+        ctx.moveTo(200, 200);
+        ctx.arc(200, 200, 200, angle + i * arc, angle + (i + 1) * arc);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(200, 200);
+        ctx.rotate(angle + i * arc + arc / 2);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "black";
+        ctx.font = "16px Arial";
+        ctx.fillText(entries[i], 100, 5);
+        ctx.restore();
+    }
+}
+
+function spinWheel() {
+    if (!isSpinning) return;
+
+    const now = Date.now();
+    const elapsed = now - spinStartTime;
+
+    if (elapsed >= 8000) {
+        isSpinning = false;
+        announceWinner();
+        return;
+    }
+
+    if (elapsed >= slowDownStart) {
+        spinVelocity *= 0.97;
+    }
+
+    angle += spinVelocity;
+    drawWheel();
+    requestAnimationFrame(spinWheel);
+}
+
+function announceWinner() {
+    const total = entries.length;
+    const arc = (2 * Math.PI) / total;
+    const index = Math.floor(((2 * Math.PI - angle % (2 * Math.PI)) / arc) % total);
+    const winner = entries[index];
+    alert("Yang terpilih: " + winner);
+    addToHistory(winner);
+}
+
+function addToHistory(text) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    logList.appendChild(li);
+}
+
+document.getElementById("addBtn").onclick = () => {
+    const val = document.getElementById("inputText").value.trim();
+    if (val !== "") {
+        entries.push(val);
+        document.getElementById("inputText").value = "";
+        drawWheel();
+    }
+};
+
+document.getElementById("randomizeBtn").onclick = () => {
+    for (let i = entries.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [entries[i], entries[j]] = [entries[j], entries[i]];
+    }
+    drawWheel();
+};
+
+document.getElementById("spinBtn").onclick = () => {
+    if (entries.length === 0) return alert("Tidak ada nama!");
+    if (!isSpinning) {
+        spinVelocity = 0.35;
+        isSpinning = true;
+        spinStartTime = Date.now();
+        spinWheel();
+    }
+};
+
+document.getElementById("resetBtn").onclick = () => {
+    entries = [];
+    angle = 0;
+    isSpinning = false;
+    logList.innerHTML = "";
+    drawWheel();
+};
+
+drawWheel();
+
+// Neon Rain
+function createRain() {
+    for (let i = 0; i < 40; i++) {
+        const drop = document.createElement("div");
+        drop.className = "rain";
+        drop.style.left = Math.random() * 100 + "vw";
+        drop.style.animationDuration = (3 + Math.random() * 4) + "s";
+        drop.style.background = `hsl(${Math.random()*360},100%,70%)`;
+        document.body.appendChild(drop);
+    }
+}
+createRain();
+</script>
+</body>
+</html>
